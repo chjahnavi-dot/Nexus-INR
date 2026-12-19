@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061321">
+  <title>Nexus IR · Incident Response Agent</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body data-initial-view="{{ initial_view }}">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Nexus IR home">
+        <span class="brand-mark">N</span><span>NEXUS <b>IR</b></span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span>⌂</span> Overview</button>
+        <button class="nav-item" data-view="new"><span>⊕</span> New Incident</button>
+        <button class="nav-item" data-view="investigation"><span>⌕</span> Investigation</button>
+        <button class="nav-item" data-view="logs"><span>▤</span> Log Analyzer</button>
+        <button class="nav-item" data-view="memory"><span>♧</span> Hindsight Memory</button>
+        <button class="nav-item" data-view="recommendations"><span>✧</span> AI Recommendations</button>
+        <button class="nav-item" data-view="history"><span>◷</span> Incident History</button>
+        <button class="nav-item" data-view="analytics"><span>▥</span> Analytics &amp; Reports</button>
+        <button class="nav-item" data-view="settings"><span>⚙</span> Integration Settings</button>
+      </nav>
+      <div class="sidebar-status">
+        <span class="pulse-dot"></span>
+        <div><strong id="system-state">Checking services</strong><small id="service-state">Connecting to integrations</small></div>
+      </div>
+      <div class="sidebar-foot">HUMAN-LED RESPONSE <span>v1.0</span></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumbs">SOC / <strong id="current-section">Overview</strong></div>
+        <div class="top-actions">
+          <label class="search-box"><span>⌕</span><input id="global-search" type="search" placeholder="Search incidents..." aria-label="Search incidents"></label>
+          <button class="icon-button" id="refresh-button" title="Refresh dashboard" aria-label="Refresh dashboard">↻</button>
+          <div class="operator"><span class="operator-avatar">IR</span><span>Analyst</span></div>
+        </div>
+      </header>
+
+      <section class="page-heading">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> SECURITY OPERATIONS CENTER</div>
+          <h1>Incident <span>Response Agent</span></h1>
+          <p>Remember every incident. Resolve the next one smarter.</p>
+        </div>
+        <button class="button button-primary" data-open-view="new"><span>＋</span> New incident</button>
+      </section>
+
+      <section class="integration-banner" id="integration-banner" hidden>
+        <span class="banner-icon">!</span>
+        <div><strong>Connect your AI services</strong><p id="integration-message">Gemini and Hindsight credentials are configured on the server.</p></div>
+        <button class="text-button" data-open-view="settings">Integration setup →</button>
+      </section>
+
+      <section id="overview-view" class="view-panel">
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-label"><span class="stat-icon cyan">⬡</span>Total incidents</div><div class="stat-value" id="stat-total">—</div><div class="stat-meta">Tracked in this workspace</div></article>
+          <article class="stat-card"><div class="stat-label"><span class="stat-icon red">△</span>Active incidents</div><div class="stat-value" id="stat-active">—</div><div class="stat-meta">Awaiting investigation or verification</div></article>
+          <article class="stat-card"><div class="stat-label"><span class="stat-icon green">✓</span>Resolved</div><div class="stat-value" id="stat-resolved">—</div><div class="stat-meta">Human-verified outcomes</div></article>
+          <article class="stat-card"><div class="stat-label"><span class="stat-icon amber">◈</span>Critical alerts</div><div class="stat-value" id="stat-critical">—</div><div class="stat-meta">Unresolved critical severity</div></article>
+        </div>
+        <div class="dashboard-grid">
+          <article class="panel trend-panel">
+            <div class="panel-heading"><div><span class="panel-symbol">⌁</span><h2>Incident activity</h2></div><span class="quiet-label">Recent cases</span></div>
+            <div class="chart-wrap"><canvas id="trend-chart" aria-label="Incident count by day"></canvas><div class="chart-empty" id="trend-empty">Incident activity will appear here as cases are recorded.</div></div>
+            <div class="chart-legend"><span><i class="legend-dot cyan-dot"></i>Incidents recorded</span><span>Local incident database</span></div>
+          </article>
+          <article class="panel severity-panel">
+            <div class="panel-heading"><div><span class="panel-symbol">◉</span><h2>By severity</h2></div></div>
+            <div class="severity-chart"><div class="donut" id="severity-donut"><div><strong id="severity-total">0</strong><small>cases</small></div></div><div class="severity-legend" id="severity-legend"></div></div>
+          </article>
+          <article class="panel memory-panel">
+            <div class="memory-emblem">◉</div><div class="memory-copy"><h2>Hindsight Memory <span class="connection-pill" id="memory-pill">Checking</span></h2><p id="memory-caption">Recall verified historical resolutions to ground your next investigation.</p></div>
+            <button class="memory-link" data-open-view="memory">Open memory <span>→</span></button>
+          </article>
+        </div>
+        <article class="panel table-panel">
+          <div class="panel-heading"><div><span class="panel-symbol">▤</span><h2>Recent incidents</h2></div><button class="text-button" data-open-view="history">View all →</button></div>
+          <div class="table-scroll"><table><thead><tr><th>INCIDENT</th><th>TYPE</th><th>SEVERITY</th><th>STATUS</th><th>MEMORY</th><th>CREATED</th></tr></thead><tbody id="incident-table"></tbody></table></div>
+          <div class="empty-state" id="incident-empty"><span>⌁</span><strong>No incidents yet</strong><p>Create a case to start building an evidence-based response history.</p><button class="button button-secondary" data-open-view="new">Create incident</button></div>
+        </article>
+      </section>
+
+      <section id="new-view" class="view-panel hidden">
+        <div class="section-title"><div><div class="eyebrow">CASE INTAKE</div><h2>Register an incident</h2><p>Capture observed facts. AI outputs are advisory and clearly separated from confirmed evidence.</p></div></div>
+        <div class="demo-sequence panel"><div><strong>Guided three-case walkthrough</strong><span>Sample intake only — investigate and verify outcomes yourself before Hindsight can learn from them.</span></div><button type="button" class="button button-secondary" data-sample="auth">Case 1 · Auth</button><button type="button" class="button button-secondary" data-sample="service">Case 2 · Service</button><button type="button" class="button button-secondary" data-sample="repeat">Case 3 · Related auth</button></div>
+        <div class="form-layout">
+          <form id="incident-form" class="panel form-panel">
+            <label>Incident title<input name="title" required maxlength="160" placeholder="e.g. Repeated authentication failures"></label>
+            <div class="form-row">
+              <label>Incident type<select name="incident_type" required><option value="">Select category</option><option>Authentication anomaly</option><option>Malware alert</option><option>Service availability</option><option>Network anomaly</option><option>Data exposure concern</option><option>Endpoint alert</option><option>Other</option></select></label>
+              <label>Severity<select name="severity" required><option>Medium</option><option>Low</option><option>High</option><option>Critical</option></select></label>
+            </div>
+            <label>What has been observed?<textarea name="description" rows="4" maxlength="4000" placeholder="Describe the event and operational impact. Do not include passwords, tokens, or unnecessary personal data."></textarea></label>
+            <label>Error messages <span class="optional">(optional, one per line)</span><textarea name="error_messages" rows="3" placeholder="Paste relevant error messages; treat pasted content as untrusted evidence."></textarea></label>
+            <div class="form-actions"><span class="form-note">No remediation is performed automatically.</span><button class="button button-primary" type="submit">Create &amp; investigate <span>→</span></button></div>
+          </form>
+          <aside class="panel form-side"><div class="side-icon">⌁</div><h3>Investigation workflow</h3><ol><li><b>Intake</b><span>Assign a unique case ID and record the observed evidence.</span></li><li><b>Recall</b><span>Search Hindsight for similar historical cases.</span></li><li><b>Investigate</b><span>Gemini separates known facts from hypotheses.</span></li><li><b>Verify</b><span>Analyst approval is required before a resolution is retained as verified.</span></li></ol><div class="caution-note">AI recommendations are not a substitute for analyst review.</div></aside>
+        </div>
+      </section>
+
+      <section id="logs-view" class="view-panel hidden">
+        <div class="section-title"><div><div class="eyebrow">EVIDENCE WORKSPACE</div><h2>Log analyzer</h2><p>Parse text-based server logs for common indicators. Matches are not proof of compromise.</p></div></div>
+        <article class="panel upload-panel">
+          <div class="upload-drop" id="upload-drop"><div class="upload-icon">⇧</div><h3>Drop a log file here</h3><p>or select a .log, .txt, or .csv file · max 2 MiB · UTF-8</p><input type="file" id="log-file" accept=".log,.txt,.csv,text/plain,text/csv"><button class="button button-secondary" id="choose-log">Choose file</button></div>
+          <div id="log-results" class="log-results hidden"></div>
+        </article>
+        <div class="caution-note wide-note">Files are parsed as text only and are never executed. Raw log contents are not saved to the incident database. Avoid uploading secrets or personal data.</div>
+      </section>
+
+      <section id="investigation-view" class="view-panel hidden">
+        <div class="section-title"><div><div class="eyebrow">CASE WORKBENCH</div><h2>Investigation</h2><p>Select an incident to inspect its evidence, recommendations, and resolution history.</p></div></div>
+        <div class="investigation-layout"><div class="panel incident-picker"><label>Incident<select id="investigation-select"><option value="">Select an incident</option></select></label><div id="investigation-list" class="compact-list"></div></div><div id="investigation-detail" class="panel detail-panel"><div class="empty-state inline-empty">Choose a case from the list to inspect its timeline.</div></div></div>
+      </section>
+
+      <section id="history-view" class="view-panel hidden">
+        <div class="section-title"><div><div class="eyebrow">CASE ARCHIVE</div><h2>Incident history</h2><p>Search and review the local incident timeline. Verified outcomes are explicitly labeled.</p></div></div>
+        <article class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>INCIDENT</th><th>TYPE</th><th>SEVERITY</th><th>STATUS</th><th>VERIFICATION</th><th>CREATED</th></tr></thead><tbody id="history-table"></tbody></table></div><div class="empty-state" id="history-empty">No incident history yet.</div></article>
+      </section>
+
+      <section id="memory-view" class="view-panel hidden">
+        <div class="section-title"><div><div class="eyebrow">EXTERNAL PERSISTENT MEMORY</div><h2>Hindsight memory</h2><p>Retrieved directly from the configured Hindsight service; this view is not backed by a local imitation.</p></div><button class="button button-secondary" id="memory-refresh">↻ Refresh recall</button></div>
+        <div class="memory-callout panel"><span class="memory-emblem">◉</span><div><strong id="hindsight-state">Checking Hindsight configuration</strong><p id="hindsight-description">Hindsight recall and reflect results are used during incident investigation. Verified outcomes are retained only after analyst confirmation.</p></div></div>
+        <div id="memory-results" class="memory-results"></div>
+      </section>
+
+      <section id="recommendations-view" class="view-panel hidden">
+        <div class="section-title"><div><div class="eyebrow">CONTEXT-AWARE ANALYSIS</div><h2>AI recommendations</h2><p>Review hypotheses, investigation steps, and verified historical evidence from active cases.</p></div></div>
+        <div id="recommendation-list" class="recommendation-list"></div>
+      </section>
+
+      <section id="analytics-view" class="view-panel hidden">
+        <div class="section-title"><div><div class="eyebrow">OPERATIONAL REPORTING</div><h2>Analytics &amp; reports</h2><p>Counts are calculated from the incident database. No generated or estimated statistics.</p></div><button class="button button-secondary" id="export-button">Export CSV</button></div>
+        <div class="stats-grid analytics-stats"></div>
+        <article class="panel analytics-panel"><h3>Severity distribution</h3><div id="analytics-severity"></div><p class="quiet-label">Resolution success means an analyst marked the resolution verified. No automatic remediation is performed.</p></article>
+      </section>
+
+      <section id="settings-view" class="view-panel hidden">
+        <div class="section-title"><div><div class="eyebrow">SERVER-SIDE PROVIDER CONFIGURATION</div><h2>Integration settings</h2><p>Credentials are encrypted on the server and never returned to the browser. Test each provider before relying on its status.</p></div></div>
+        <div class="settings-security-note panel" id="settings-security-note"></div>
+        <div class="panel settings-access">
+          <label>Settings access password<input id="settings-password" type="password" autocomplete="current-password" placeholder="Enter server INTEGRATION_SETTINGS_PASSWORD" required></label>
+          <p>Required to save credentials or test a provider. Set it in the server environment; it is not the Gemini or Hindsight API key.</p>
+        </div>
+        <div class="settings-grid">
+          <article class="panel settings-card">
+            <div class="settings-card-heading"><div><span class="provider-icon gemini-icon">✦</span><div><h3>Google Gemini</h3><p>Incident investigation and recommendations</p></div></div><span class="provider-status status-disconnected" id="gemini-status">Disconnected</span></div>
+            <div class="provider-status-message" id="gemini-status-message">Checking saved configuration…</div>
+            <label>Gemini API key<input id="gemini-api-key" type="password" autocomplete="new-password" placeholder="Paste key to replace the saved key"></label>
+            <div class="saved-secret" id="gemini-key-saved"></div>
+            <label>Gemini model<input id="gemini-model" type="text" maxlength="100" placeholder="gemini-2.5-flash"></label>
+            <label class="settings-check"><input id="clear-gemini-key" type="checkbox"> Clear saved Gemini API key</label>
+            <div class="settings-actions"><button type="button" class="button button-secondary" data-test-provider="gemini">Test Gemini connection</button></div>
+          </article>
+          <article class="panel settings-card">
+            <div class="settings-card-heading"><div><span class="provider-icon hindsight-icon">◉</span><div><h3>Hindsight Memory</h3><p>External recall, reflect, and retain service</p></div></div><span class="provider-status status-disconnected" id="hindsight-status">Disconnected</span></div>
+            <div class="provider-status-message" id="hindsight-status-message">Checking saved configuration…</div>
+            <label>Hindsight service URL<input id="hindsight-base-url" type="url" maxlength="500" placeholder="https://api.hindsight.ai" autocomplete="url"></label>
+            <label>Hindsight bank ID<input id="hindsight-bank-id" type="text" maxlength="128" placeholder="Your existing memory bank ID"></label>
+            <label>Hindsight API key<input id="hindsight-api-key" type="password" autocomplete="new-password" placeholder="Paste key to replace the saved key"></label>
+            <div class="saved-secret" id="hindsight-key-saved"></div>
+            <label class="settings-check"><input id="clear-hindsight-key" type="checkbox"> Clear saved Hindsight API key</label>
+            <div class="settings-actions"><button type="button" class="button button-secondary" data-test-provider="hindsight">Test Hindsight connection</button></div>
+          </article>
+        </div>
+        <div class="settings-save-row"><span id="settings-save-message">Saving never returns API keys to this page.</span><button type="button" class="button button-primary" id="save-settings">Save configuration</button></div>
+      </section>
+      <div class="toast-region" id="toast-region" aria-live="polite"></div>
+      <footer>Human-led incident response <span>·</span> Hindsight retains only incident summaries and explicitly verified outcomes.</footer>
+    </main>
+  </div>
+  <dialog id="resolution-dialog" class="resolution-dialog">
+    <form id="resolution-form" method="dialog">
+      <div class="dialog-heading"><div><div class="eyebrow">HUMAN VERIFICATION REQUIRED</div><h2>Record verified resolution</h2></div><button type="button" class="icon-button" id="close-resolution" aria-label="Close dialog">×</button></div>
+      <p class="dialog-copy">Only mark this as verified after you have validated the outcome. It will be retained in Hindsight as evidence for future recommendations.</p>
+      <input type="hidden" name="incident_id">
+      <label>Confirmed root cause<textarea name="root_cause" rows="2" required maxlength="2000"></textarea></label>
+      <label>Resolution applied<textarea name="resolution" rows="2" required maxlength="3000"></textarea></label>
+      <label>Verification evidence<textarea name="verification_note" rows="2" required maxlength="2000" placeholder="What evidence confirms service recovery or threat containment?"></textarea></label>
+      <label class="check-label"><input type="checkbox" name="verified" required> I reviewed the evidence and confirm this resolution is verified.</label>
+      <div class="form-actions"><button type="button" class="button button-secondary" id="cancel-resolution">Cancel</button><button type="submit" class="button button-primary">Retain &amp; close incident</button></div>
+    </form>
+  </dialog>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
